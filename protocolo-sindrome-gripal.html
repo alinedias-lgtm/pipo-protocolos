@@ -93,6 +93,15 @@ body .print-btn{top:100px;}
 .sheet th{background:var(--grey-100);}
 .do-pend{background:var(--pending-bg); border-color:var(--pending-border); color:var(--pending-text);}
 .do-pend .dotitle{color:var(--pending-text);}
+
+.abas{display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 6px;}
+.abas button{font:inherit; font-size:14px; font-weight:700; padding:10px 18px; border-radius:999px; border:2px solid #202d42; background:#ffffff; color:#202d42; cursor:pointer;}
+.abas button:hover{background:#dbe2f1;}
+.abas button[aria-pressed="true"]{background:#1527a9; border-color:#1527a9; color:#ffffff;}
+.abas button.aba-prop{border-color:#e8c46b; background:#fff6db; color:#7a5b0a;}
+.abas button.aba-prop[aria-pressed="true"]{background:#7a5b0a; border-color:#7a5b0a; color:#ffffff;}
+.abas-ajuda{font-size:13px; color:#54709c; margin:0 0 18px;}
+.oculto{display:none !important;}
 </style>
 </head>
 <body>
@@ -218,5 +227,37 @@ body .print-btn{top:100px;}
 </div>
 
 </div>
+<!--ABAS-LEITURA-->
+<script>
+(function(){
+var h2=document.querySelector("h2"); if(!h2) return;
+var pai=h2.parentNode, grupos={};
+var mapa=[["Objetivo","todos"],["Nova sugest","prop"],["Proposta de revis","prop"],["Síndrome gripal","sg"],["Covid-19","covid"],["Influenza","sg"],["Resfriado","sg"],["Isolamento","sg covid"],["Teleatendimento","sg covid"],["Documenta","sg covid"],["Refer","todos"]];
+var titulos=[].slice.call(pai.children).filter(function(e){return e.tagName==="H2";});
+var itens=[];
+titulos.forEach(function(t){
+  var g="todos", txt=t.textContent.trim();
+  for(var i=0;i<mapa.length;i++){ if(txt.indexOf(mapa[i][0])===0){ g=mapa[i][1]; break; } }
+  var el=t; while(el && !(el!==t && el.tagName==="H2")){ if(el.tagName!=="SCRIPT") itens.push([el,g]); el=el.nextElementSibling; }
+});
+var antes=null; titulos.forEach(function(t){ if(!antes && /^Nova sugest/.test(t.textContent.trim())) antes=t; });
+if(!antes||!itens.length) return;
+var abas=[["sg","Síndrome gripal",""],["covid","Covid-19",""],["prop","Propostas e estudo (em validação)","aba-prop"],["todos","Tudo",""]];
+var bar=document.createElement("div"); bar.className="abas"; bar.setAttribute("role","group"); bar.setAttribute("aria-label","Escolha o que ler");
+var ajuda=document.createElement("p"); ajuda.className="abas-ajuda";
+ajuda.textContent="Escolha o que ler. Para imprimir ou salvar em PDF, a página sai completa.";
+function aplicar(a){
+  itens.forEach(function(p){ var g=p[1].split(" "); var ver=(a==="todos")||p[1]==="todos"||g.indexOf(a)>=0; p[0].classList.toggle("oculto",!ver); });
+  [].slice.call(bar.children).forEach(function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-aba")===a ? "true":"false"); });
+}
+abas.forEach(function(x){ var b=document.createElement("button"); b.type="button"; b.textContent=x[1]; b.setAttribute("data-aba",x[0]); if(x[2]) b.className=x[2];
+  b.addEventListener("click",function(){ aplicar(x[0]); try{ history.replaceState(null,"","#aba-"+x[0]); }catch(e){} }); bar.appendChild(b); });
+antes.parentNode.insertBefore(bar,antes); antes.parentNode.insertBefore(ajuda,antes);
+var m=/#aba-(sg|covid|prop|todos)/.exec(location.hash||""); aplicar(m?m[1]:"sg");
+var atual=null;
+window.addEventListener("beforeprint",function(){ var p=bar.querySelector("[aria-pressed=true]"); atual=p?p.getAttribute("data-aba"):"sg"; aplicar("todos"); });
+window.addEventListener("afterprint",function(){ aplicar(atual||"sg"); });
+})();
+</script>
 </body>
 </html>
