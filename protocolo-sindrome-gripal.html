@@ -231,16 +231,25 @@ body .print-btn{top:100px;}
 <script>
 (function(){
 var h2=document.querySelector("h2"); if(!h2) return;
-var pai=h2.parentNode, grupos={};
+var pai=h2.parentNode;
 var mapa=[["Objetivo","todos"],["Nova sugest","prop"],["Proposta de revis","prop"],["Síndrome gripal","sg"],["Covid-19","covid"],["Influenza","sg"],["Resfriado","sg"],["Isolamento","sg covid"],["Teleatendimento","sg covid"],["Documenta","sg covid"],["Refer","todos"]];
-var titulos=[].slice.call(pai.children).filter(function(e){return e.tagName==="H2";});
+function grupoDe(t){ var txt=t.textContent.trim(); for(var i=0;i<mapa.length;i++){ if(txt.indexOf(mapa[i][0])===0) return mapa[i][1]; } return "todos"; }
+var antigo=null; [].slice.call(pai.children).forEach(function(e){ if(e.tagName==="DETAILS" && /^Vers/.test(e.textContent.trim())) antigo=e; });
 var itens=[];
-titulos.forEach(function(t){
-  var g="todos", txt=t.textContent.trim();
-  for(var i=0;i<mapa.length;i++){ if(txt.indexOf(mapa[i][0])===0){ g=mapa[i][1]; break; } }
-  var el=t; while(el && !(el!==t && el.tagName==="H2")){ if(el.tagName!=="SCRIPT") itens.push([el,g]); el=el.nextElementSibling; }
-});
-var antes=null; titulos.forEach(function(t){ if(!antes && /^Nova sugest/.test(t.textContent.trim())) antes=t; });
+function agrupar(cont, pular){
+  var filhos=[].slice.call(cont.children), g="todos";
+  filhos.forEach(function(e){
+    if(e.tagName==="H2") g=grupoDe(e);
+    if(e.tagName==="SCRIPT"||e.tagName==="NAV"||e===pular||e.classList.contains("footer")) return;
+    if(e.tagName==="H2"||g!=="todos") itens.push([e,g]); else itens.push([e,g]);
+  });
+}
+var primeiro=[].slice.call(pai.children).filter(function(e){return e.tagName==="H2";})[0];
+var apos=false; var corpo=[].slice.call(pai.children).filter(function(e){ if(e===primeiro) apos=true; return apos; });
+var g0="todos";
+corpo.forEach(function(e){ if(e.tagName==="H2") g0=grupoDe(e); if(e===antigo||e.tagName==="SCRIPT"||e.classList.contains("footer")) return; itens.push([e,g0]); });
+if(antigo){ var g1="todos"; [].slice.call(antigo.children).forEach(function(e){ if(e.tagName==="H2") g1=grupoDe(e); if(e.tagName==="SUMMARY") return; itens.push([e,g1]); }); }
+var antes=null; [].slice.call(pai.children).forEach(function(t){ if(!antes && t.tagName==="H2" && /^Nova sugest/.test(t.textContent.trim())) antes=t; });
 if(!antes||!itens.length) return;
 var abas=[["sg","Síndrome gripal",""],["covid","Covid-19",""],["prop","Propostas e estudo (em validação)","aba-prop"],["todos","Tudo",""]];
 var bar=document.createElement("div"); bar.className="abas"; bar.setAttribute("role","group"); bar.setAttribute("aria-label","Escolha o que ler");
@@ -248,6 +257,7 @@ var ajuda=document.createElement("p"); ajuda.className="abas-ajuda";
 ajuda.textContent="Escolha o que ler. Para imprimir ou salvar em PDF, a página sai completa.";
 function aplicar(a){
   itens.forEach(function(p){ var g=p[1].split(" "); var ver=(a==="todos")||p[1]==="todos"||g.indexOf(a)>=0; p[0].classList.toggle("oculto",!ver); });
+  if(antigo){ antigo.classList.toggle("oculto", a==="prop"); if(a==="sg"||a==="covid") antigo.open=true; }
   [].slice.call(bar.children).forEach(function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-aba")===a ? "true":"false"); });
 }
 abas.forEach(function(x){ var b=document.createElement("button"); b.type="button"; b.textContent=x[1]; b.setAttribute("data-aba",x[0]); if(x[2]) b.className=x[2];
@@ -255,7 +265,7 @@ abas.forEach(function(x){ var b=document.createElement("button"); b.type="button
 antes.parentNode.insertBefore(bar,antes); antes.parentNode.insertBefore(ajuda,antes);
 var m=/#aba-(sg|covid|prop|todos)/.exec(location.hash||""); aplicar(m?m[1]:"sg");
 var atual=null;
-window.addEventListener("beforeprint",function(){ var p=bar.querySelector("[aria-pressed=true]"); atual=p?p.getAttribute("data-aba"):"sg"; aplicar("todos"); });
+window.addEventListener("beforeprint",function(){ var p=bar.querySelector("[aria-pressed=true]"); atual=p?p.getAttribute("data-aba"):"sg"; aplicar("todos"); if(antigo) antigo.open=true; });
 window.addEventListener("afterprint",function(){ aplicar(atual||"sg"); });
 })();
 </script>
